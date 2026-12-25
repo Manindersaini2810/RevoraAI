@@ -1,37 +1,59 @@
 import { ShieldAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { USE_MOCK } from "@/services/api";
 
 export function DemoBanner() {
   const location = useLocation();
   const pathname = location.pathname;
   const [isJudgeMode, setIsJudgeMode] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsJudgeMode(sessionStorage.getItem("judgeMode") === "true");
-    }, 0);
-    return () => clearTimeout(timer);
+    setIsJudgeMode(sessionStorage.getItem("judgeMode") === "true");
   }, []);
 
-  if (pathname === "/") return null;
+  if (pathname === "/" || dismissed) return null;
 
   return (
-    <div className="bg-indigo-600 text-white px-4 py-2 flex items-center justify-center text-xs font-medium tracking-wide sticky top-0 z-50 shadow-sm">
-      <ShieldAlert className="w-4 h-4 mr-2" />
-      RAZORPAY TEST MODE — Live Simulation Environment
-      {isJudgeMode && (
+    <div className="bg-[var(--gold-soft)] border-b border-[var(--gold-border)] text-foreground px-4 py-1.5 flex items-center justify-between gap-3 text-[11px] font-medium">
+      <div className="flex items-center gap-2 min-w-0">
+        <ShieldAlert className="w-3.5 h-3.5 text-[var(--gold-ink)] shrink-0" aria-hidden="true" />
+        <span className="truncate">
+          {USE_MOCK ? (
+            <>
+              <strong className="font-semibold">Simulated Mock Mode</strong> — Seeded data in browser. Payment success requires a verified webhook status.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold">Live API Connected</strong> — Policy Guardian enforces rules server-side before execution.
+            </>
+          )}
+        </span>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {isJudgeMode && (
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.removeItem("judgeMode");
+              window.location.reload();
+            }}
+            className="flex items-center gap-1 bg-foreground text-background px-2.5 py-0.5 rounded-full text-[11px] cursor-pointer"
+          >
+            Exit Judge Mode
+            <X className="w-3 h-3" />
+          </button>
+        )}
         <button
-          onClick={() => {
-            sessionStorage.removeItem("judgeMode");
-            window.location.reload();
-          }}
-          className="ml-4 flex items-center bg-indigo-700 hover:bg-indigo-800 px-2 py-0.5 rounded transition-colors"
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label="Dismiss simulation banner"
+          className="text-muted-foreground hover:text-foreground p-0.5 rounded cursor-pointer"
         >
-          Exit Judge Mode
-          <X className="w-3 h-3 ml-1" />
+          <X className="w-3.5 h-3.5" />
         </button>
-      )}
+      </div>
     </div>
   );
 }

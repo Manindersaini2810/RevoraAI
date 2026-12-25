@@ -1,99 +1,84 @@
-import { ShieldCheck, ShieldAlert, Check, X, ShieldQuestion } from "lucide-react";
+import { ShieldCheck, ShieldAlert, ShieldQuestion, Check, X } from "lucide-react";
+import { StatusChip } from "@/components/ui/Primitives";
+import { humanize } from "@/lib/utils";
 
 export function PolicyCard({ policy, action }) {
   if (!policy) {
     return (
-      <div className="card p-6 flex flex-col items-center justify-center text-center h-48 border-dashed border-2">
-        <ShieldCheck className="w-8 h-8 text-slate-300 mb-3" />
-        <h3 className="text-sm font-medium text-slate-900">Policy Check Pending</h3>
-        <p className="text-xs text-slate-500 mt-1">Waiting for AI decision...</p>
+      <div className="card p-6 flex flex-col items-center justify-center text-center min-h-[190px] border-dashed">
+        <ShieldCheck className="w-7 h-7 text-muted-foreground mb-2.5" aria-hidden="true" />
+        <h3 className="text-sm font-medium text-foreground">Guardian validation pending</h3>
+        <p className="text-xs text-muted-foreground mt-1">Awaiting AI recommendation.</p>
       </div>
     );
   }
 
   const isApproved = policy.allowed && !policy.requiresHumanApproval;
   const isBlocked = !policy.allowed;
-  const isPending = policy.allowed && policy.requiresHumanApproval;
+  const verdict = isApproved ? "APPROVED" : isBlocked ? "BLOCKED" : "NEEDS_APPROVAL";
 
   return (
-    <div
-      className={`card overflow-hidden border-2 ${
-        isApproved
-          ? "border-emerald-500"
-          : isBlocked
-          ? "border-red-500"
-          : "border-amber-500"
-      }`}
-    >
-      <div
-        className={`p-4 flex items-center justify-between text-white ${
-          isApproved
-            ? "bg-emerald-500"
-            : isBlocked
-            ? "bg-red-500"
-            : "bg-amber-500"
-        }`}
-      >
-        <div className="flex items-center gap-2 font-medium text-sm">
-          {isApproved && <ShieldCheck className="w-5 h-5" />}
-          {isBlocked && <ShieldAlert className="w-5 h-5" />}
-          {isPending && <ShieldQuestion className="w-5 h-5" />}
-          POLICY GUARDIAN
+    <div className="card overflow-hidden">
+      <div className="bg-paper border-b border-border px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {isApproved && <ShieldCheck className="w-4 h-4 text-[var(--status-success)] shrink-0" aria-hidden="true" />}
+          {isBlocked && <ShieldAlert className="w-4 h-4 text-[var(--status-danger)] shrink-0" aria-hidden="true" />}
+          {!isApproved && !isBlocked && (
+            <ShieldQuestion className="w-4 h-4 text-[var(--status-warn)] shrink-0" aria-hidden="true" />
+          )}
+          <div className="text-xs font-semibold uppercase tracking-[0.06em] text-foreground truncate">
+            2. Policy Guardian
+          </div>
         </div>
-        <div className="text-xs font-bold tracking-wider px-2 py-1 bg-white/20 rounded">
-          {isApproved ? "APPROVED" : isBlocked ? "BLOCKED" : "HUMAN APPROVAL REQUIRED"}
-        </div>
+        <StatusChip status={verdict} />
       </div>
 
-      <div className="p-5">
+      <div className="p-5 space-y-4">
+        <div>
+          <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.08em] mb-1">
+            Guardian Verdict Reason
+          </div>
+          <p className="text-sm text-foreground leading-relaxed">
+            {policy.reason || (isApproved ? "Passed all merchant policy rules." : "Held by policy guardrails.")}
+          </p>
+        </div>
+
         {isApproved && (
-          <div className="space-y-3 text-sm text-slate-700">
+          <div className="space-y-2 pt-3 border-t border-border text-xs text-foreground/90">
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Amount within autonomous limit
+              <Check className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+              Amount within autonomous policy threshold
             </div>
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Recovery attempt within bounds
-            </div>
-            <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> Transaction state valid
+              <Check className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+              Attempt count within maximum retries
             </div>
             {action && (
               <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {action.replace(/_/g, " ")} policy passed
+                <Check className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+                Action authorized: <span className="font-mono">{humanize(action)}</span>
               </div>
             )}
           </div>
         )}
 
-        {isBlocked && (
-          <div className="space-y-4">
-            <div>
-              <div className="text-xs font-medium text-red-600 uppercase tracking-wider mb-1">
-                Reason
-              </div>
-              <div className="text-sm font-medium text-slate-900">
-                {policy.reason || "Violated hardcoded rules"}
-              </div>
+        {isBlocked && policy.blockedRules?.length > 0 && (
+          <div className="space-y-2 pt-3 border-t border-border text-xs">
+            <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.08em]">
+              Triggered Rules
             </div>
-            {policy.blockedRules && policy.blockedRules.length > 0 && (
-              <div className="space-y-2 text-sm text-slate-700 mt-4 pt-4 border-t border-slate-100">
-                {policy.blockedRules.map((rule, i) => (
-                  <div key={i} className="flex items-start gap-2">
-                    <X className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                    <span className="font-medium text-red-800">{rule}</span>
-                  </div>
-                ))}
+            {policy.blockedRules.map((rule, i) => (
+              <div key={i} className="flex items-start gap-2 text-[var(--status-danger)]">
+                <X className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span className="font-mono text-[11px] leading-snug">{rule}</span>
               </div>
-            )}
+            ))}
           </div>
         )}
 
-        {isPending && (
-          <div className="space-y-3">
-            <div className="text-sm font-medium text-amber-900">{policy.reason}</div>
-            <p className="text-xs text-amber-700">
-              This action exceeds the merchant&apos;s configured risk threshold or autonomous limits and requires manual authorization.
-            </p>
+        {verdict === "NEEDS_APPROVAL" && (
+          <div className="rounded-[10px] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-foreground">
+            Requires human operator sign-off before the Recovery Executor can dispatch any link or retry.
           </div>
         )}
       </div>

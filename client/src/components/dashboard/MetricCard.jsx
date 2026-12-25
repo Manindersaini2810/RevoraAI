@@ -1,19 +1,5 @@
 import { cn } from "@/lib/utils";
 
-const variantStyles = {
-  default: "border-slate-200",
-  success: "border-emerald-200 bg-emerald-50/40",
-  danger: "border-red-200 bg-red-50/40",
-  warning: "border-amber-200 bg-amber-50/40",
-};
-
-const variantValueStyles = {
-  default: "text-slate-900",
-  success: "text-emerald-700",
-  danger: "text-red-700",
-  warning: "text-amber-700",
-};
-
 export function MetricCard({
   label,
   value,
@@ -21,38 +7,49 @@ export function MetricCard({
   icon,
   trend,
   trendValue,
-  variant = "default",
   className,
+  highlight = false,
 }) {
   return (
-    <div className={cn("card p-5 animate-fade-in", variantStyles[variant], className)}>
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="metric-label">{label}</p>
-          <p className={cn("metric-value mt-1", variantValueStyles[variant])}>
-            {value}
-          </p>
-          {subValue && <p className="text-xs text-slate-500 mt-1">{subValue}</p>}
+    <div
+      className={cn(
+        "card p-5 flex flex-col justify-between gap-3 transition-colors",
+        highlight && "border-[var(--gold-border)] bg-[linear-gradient(180deg,var(--gold-soft),transparent_65%)]",
+        className
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="metric-label truncate">{label}</p>
+          <p className="metric-value mt-2 text-foreground truncate">{value}</p>
         </div>
         {icon && (
-          <div className="p-2 rounded-lg bg-slate-50 text-slate-400">
+          <div
+            className={cn(
+              "p-2 rounded-[10px] border border-border bg-paper text-muted-foreground shrink-0",
+              highlight && "border-[var(--gold-border)] text-[var(--gold-ink)]"
+            )}
+          >
             {icon}
           </div>
         )}
       </div>
 
-      {trend && trendValue && (
-        <div className="mt-3 flex items-center gap-1.5">
-          <span
-            className={cn(
-              "text-xs font-semibold",
-              trend === "up" && "text-emerald-600",
-              trend === "down" && "text-red-600",
-              trend === "neutral" && "text-slate-500"
-            )}
-          >
-            {trend === "up" ? "↑" : trend === "down" ? "↓" : "→"} {trendValue}
-          </span>
+      {(subValue || (trend && trendValue)) && (
+        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border/70">
+          <span className="text-[11px] text-muted-foreground truncate">{subValue || ""}</span>
+          {trend && trendValue && (
+            <span
+              className={cn(
+                "text-[11px] font-mono font-medium shrink-0",
+                trend === "up" && "text-[var(--status-success)]",
+                trend === "down" && "text-[var(--status-danger)]",
+                trend === "neutral" && "text-muted-foreground"
+              )}
+            >
+              {trend === "up" ? "↑" : trend === "down" ? "↓" : "→"} {trendValue}
+            </span>
+          )}
         </div>
       )}
     </div>
