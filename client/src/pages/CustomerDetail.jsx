@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Activity, CheckCircle2 } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { api } from "@/services/api";
+import { EmptyState, Skeleton, StatusChip } from "@/components/ui/Primitives";
+import { StackingDeck } from "@/components/ui/StackingDeck";
+import { formatCurrency, formatDateTime, humanize } from "@/lib/utils";
 
 export function CustomerDetail() {
   const { id } = useParams();
@@ -16,129 +19,102 @@ export function CustomerDetail() {
   }, [id]);
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-400">Loading customer profile...</div>;
-  }
-
-  if (!customer) {
     return (
-      <div className="p-8 text-center">
-        <h2 className="text-xl font-bold text-slate-800">Customer not found</h2>
-        <Link to="/customers" className="text-indigo-600 hover:underline mt-4 inline-block font-medium">
-          ← Back to Customers
-        </Link>
+      <div className="space-y-4">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-64" />
       </div>
     );
   }
 
-  const txns = customer.transactions || [];
-  const recs = customer.recoveryAttempts || [];
-
-  const ltv = txns
-    .filter((t) => t.status === "SUCCESS" || t.status === "RECOVERED")
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const totalRecovered = recs
-    .filter((r) => r.status === "SUCCESS")
-    .reduce((sum, r) => sum + (r.amountRecovered || 0), 0);
+  if (!customer) {
+    return (
+      <EmptyState
+        title="Customer not found"
+        description="The requested customer profile does not exist in this workspace."
+        action={
+          <Link to="/customers" className="text-xs font-medium text-[var(--gold-ink)] hover:underline">
+            ← Back to Customers
+          </Link>
+        }
+      />
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      <Link
-        to="/customers"
-        className="text-sm text-slate-500 hover:text-slate-800 flex items-center font-medium"
-      >
-        <ArrowLeft className="w-4 h-4 mr-1" /> Back to Customers
+    <div className="space-y-6 pb-10">
+      <Link to="/customers" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Back to Customers
       </Link>
 
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-2xl">
-            {customer.name.charAt(0)}
+      <StackingDeck baseTop={76} step={14} gap="1.5rem">
+      <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-3xl text-foreground">{customer.name}</h1>
+            <StatusChip status={customer.riskLevel || "LOW"} />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">{customer.name}</h1>
-            <p className="text-sm text-slate-500">{customer.email}</p>
-          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {customer.email} · <span className="font-mono">{customer._id || customer.id}</span>
+          </p>
         </div>
-        <div className="flex gap-6 text-sm text-right">
+
+        <div className="flex flex-wrap gap-6">
           <div>
-            <div className="text-slate-500 font-medium">Lifetime Value</div>
-            <div className="text-xl font-bold text-slate-900">₹{(ltv / 100).toFixed(2)}</div>
+            <div className="metric-label">Payments</div>
+            <div className="font-mono text-xl font-semibold mt-1">{customer.totalPayments ?? 0}</div>
           </div>
           <div>
-            <div className="text-emerald-600 font-medium">Total Recovered</div>
-            <div className="text-xl font-bold text-emerald-600">
-              ₹{(totalRecovered / 100).toFixed(2)}
+            <div className="metric-label">Failed</div>
+            <div className="font-mono text-xl font-semibold mt-1">{customer.failedPayments ?? 0}</div>
+          </div>
+          <div>
+            <div className="metric-label">Recovered</div>
+            <div className="font-mono text-xl font-semibold text-[var(--gold-ink)] mt-1">
+              {formatCurrency(customer.recoveredAmount ?? 0)}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <Activity className="w-5 h-5 text-indigo-500" />
-            Recent Recovery Attempts
-          </h2>
-          <div className="card divide-y divide-slate-100">
-            {recs.map((attempt) => (
-              <div key={attempt.id} className="p-4 flex items-center justify-between">
-                <div>
-                  <div className="font-medium text-slate-900">
-                    ₹{(attempt.amountAtRisk / 100).toFixed(2)}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {new Date(attempt.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div
-                    className={`text-xs px-2 py-1 rounded font-medium ${
-                      attempt.status === "SUCCESS"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {attempt.status}
-                  </div>
-                  <Link
-                    to={`/recoveries/${attempt.id}`}
-                    className="text-indigo-600 hover:text-indigo-800 text-sm font-medium"
-                  >
-                    View
-                  </Link>
-                </div>
-              </div>
-            ))}
-            {recs.length === 0 && (
-              <div className="p-6 text-center text-slate-500 text-sm">No recovery attempts.</div>
-            )}
-          </div>
+      <div className="card overflow-hidden">
+        <div className="px-5 py-3.5 bg-paper border-b border-border text-xs font-semibold">
+          Payment History
         </div>
-
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-indigo-500" />
-            Recent Transactions
-          </h2>
-          <div className="card divide-y divide-slate-100">
-            {txns.slice(0, 5).map((tx) => (
-              <div key={tx.id} className="p-4 flex items-center justify-between">
-                <div>
-                  <div className="font-medium text-slate-900">₹{(tx.amount / 100).toFixed(2)}</div>
-                  <div className="text-xs text-slate-500">
-                    {new Date(tx.createdAt).toLocaleDateString()}
-                  </div>
-                </div>
-                <div className="text-sm text-slate-700">{tx.status}</div>
-              </div>
-            ))}
-            {txns.length === 0 && (
-              <div className="p-6 text-center text-slate-500 text-sm">No transactions found.</div>
-            )}
-          </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[560px]">
+            <thead className="border-b border-border text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+              <tr>
+                <th className="px-5 py-3 font-medium">Transaction ID</th>
+                <th className="px-4 py-3 font-medium">Amount</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Failure Reason</th>
+                <th className="px-5 py-3 font-medium">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {(customer.transactions || []).map((t) => (
+                <tr key={t.id}>
+                  <td className="px-5 py-3 font-mono">{t.id}</td>
+                  <td className="px-4 py-3 font-mono font-semibold">{formatCurrency(t.amount, { decimals: 2 })}</td>
+                  <td className="px-4 py-3"><StatusChip status={t.status} /></td>
+                  <td className="px-4 py-3 text-muted-foreground">{t.failureReason ? humanize(t.failureReason) : "—"}</td>
+                  <td className="px-5 py-3 font-mono text-[11px] text-muted-foreground">{formatDateTime(t.createdAt)}</td>
+                </tr>
+              ))}
+              {(!customer.transactions || customer.transactions.length === 0) && (
+                <tr>
+                  <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
+                    No transactions recorded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
+      </StackingDeck>
     </div>
   );
 }
