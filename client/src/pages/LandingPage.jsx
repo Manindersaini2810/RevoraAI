@@ -20,6 +20,8 @@ import { PolicyCard } from "@/components/recovery/PolicyCard";
 import { StatusChip, Skeleton } from "@/components/ui/Primitives";
 import { GenerateButton } from "@/components/ui/GenerateButton";
 import { StackingDeck } from "@/components/ui/StackingDeck";
+import { InteractiveCard } from "@/components/ui/InteractiveCard";
+import { DetailModal } from "@/components/ui/DetailModal";
 import { buildStepCardSvg } from "@/components/landing/stepCardSvg";
 
 const HoloCardView = lazy(() => import("@/components/HoloCardView"));
@@ -161,12 +163,104 @@ const PREVIEW_POLICY = {
   blockedRules: [],
 };
 
+const LANDING_CAPABILITIES = [
+  {
+    id: "ai-agent",
+    num: "01",
+    badge: "AI AGENT",
+    category: "RECOMMEND",
+    metric: "94%",
+    meta: "Avg. classification conf.",
+    title: "Context-aware AI",
+    subtitle: "Scores soft vs hard declines",
+    icon: BrainCircuit,
+    desc: "Classifies insufficient funds, expired cards, 3DS timeouts, and bank throttles using customer history and LTV. Outputs structured JSON with reasoning — never calls payment gateways directly.",
+    specs: [
+      { icon: BrainCircuit, value: "JSON", label: "Output" },
+      { icon: Activity, value: "LTV", label: "Context" },
+      { icon: ShieldCheck, value: "Read-only", label: "Scope" },
+    ],
+    highlights: [
+      { label: "Execution Access", value: "None (Recommends only)", highlight: true },
+      { label: "Model Layer", value: "LLM + Deterministic Fallback" },
+      { label: "Schema Guard", value: "Zod validated", verified: true },
+    ],
+  },
+  {
+    id: "guardian",
+    num: "02",
+    badge: "GUARDIAN",
+    category: "VALIDATE",
+    metric: "100%",
+    meta: "Policy-checked actions",
+    title: "Policy Guardian",
+    subtitle: "Deterministic rule firewall",
+    icon: ShieldCheck,
+    desc: "Hard retry limits, monthly recovery budget ceilings, duplicate-operation prevention, and manual approval gates above your INR threshold. Returns APPROVED, BLOCKED, or NEEDS_APPROVAL with explicit reasons.",
+    specs: [
+      { icon: ShieldCheck, value: "Max 3", label: "Retries" },
+      { icon: IndianRupee, value: "₹ Limit", label: "Budget" },
+      { icon: Check, value: "Logged", label: "Audit" },
+    ],
+    highlights: [
+      { label: "Verdict Gate", value: "APPROVED | BLOCKED | REVIEW", highlight: true },
+      { label: "Bypass Rate", value: "0%" },
+      { label: "Human Escalation", value: "Above INR threshold", verified: true },
+    ],
+  },
+  {
+    id: "executor",
+    num: "03",
+    badge: "EXECUTOR",
+    category: "ACT",
+    metric: "1x",
+    meta: "Idempotent dispatch",
+    title: "Bounded Executor",
+    subtitle: "Approved actions only",
+    icon: Send,
+    desc: "Only Guardian-approved actions generate payment links or schedule retries. Every external operation is idempotent, audited, and stops cleanly if a policy block or manual rejection fires.",
+    specs: [
+      { icon: Send, value: "Link", label: "Dispatch" },
+      { icon: Activity, value: "Idemp.", label: "Safe" },
+      { icon: ShieldCheck, value: "Gated", label: "Access" },
+    ],
+    highlights: [
+      { label: "Execution Trigger", value: "Guardian APPROVED only", highlight: true },
+      { label: "Secrets Location", value: "Server-side only" },
+      { label: "Audit Trail", value: "Immutable log", verified: true },
+    ],
+  },
+  {
+    id: "webhook",
+    num: "04",
+    badge: "VERIFIED",
+    category: "CONFIRM",
+    metric: "Real",
+    meta: "Server-verified capture",
+    title: "Webhook Verification",
+    subtitle: "Zero false recoveries",
+    icon: Webhook,
+    desc: "Sent payment links remain pending until a server-verified gateway webhook confirms real capture. Duplicate webhooks are safely discarded by idempotency keys.",
+    specs: [
+      { icon: Webhook, value: "HMAC", label: "Signed" },
+      { icon: Check, value: "Dedup", label: "Events" },
+      { icon: TrendingUp, value: "Live", label: "Ledger" },
+    ],
+    highlights: [
+      { label: "Recovery Proof", value: "Verified webhook only", highlight: true },
+      { label: "Duplicate Handling", value: "Safely ignored" },
+      { label: "Revenue Status", value: "RECOVERED on capture", verified: true },
+    ],
+  },
+];
+
 export function LandingPage() {
   const heroRef = useRef(null);
   const revealRef = useRef(null);
   const pipelineRef = useRef(null);
   const [activeRows, setActiveRows] = useState(1);
   const [openFaq, setOpenFaq] = useState(0);
+  const [activeCapability, setActiveCapability] = useState(null);
 
   const galleryItems = useMemo(() => GALLERY_STEPS, []);
 
@@ -543,48 +637,72 @@ export function LandingPage() {
             </h2>
           </div>
 
-          <StackingDeck baseTop={88} step={20} gap="1.5rem">
-            {[
-              {
-                num: "01",
-                icon: BrainCircuit,
-                title: "Context-aware AI",
-                desc: "Classifies insufficient funds, expired cards, 3DS timeouts, and bank throttles using customer history and LTV.",
-              },
-              {
-                num: "02",
-                icon: ShieldCheck,
-                title: "Policy Guardian",
-                desc: "Hard retry limits, recovery budget ceilings, and manual approval gates above your INR threshold.",
-              },
-              {
-                num: "03",
-                icon: Send,
-                title: "Bounded Executor",
-                desc: "Only Guardian-approved actions generate payment links or schedule retries. Zero rogue calls.",
-              },
-              {
-                num: "04",
-                icon: Webhook,
-                title: "Webhook Verification",
-                desc: "Sent links stay pending until a verified gateway webhook confirms the actual capture.",
-              },
-            ].map((f) => {
-              const Icon = f.icon;
-              return (
-                <div key={f.title} className="card p-7 sm:p-9 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                  <div className="md:col-span-2 flex items-center gap-3">
-                    <span className="font-mono text-xs text-[var(--gold-ink)]">{f.num}</span>
-                    <div className="w-10 h-10 rounded-[10px] border border-border bg-paper flex items-center justify-center text-[var(--gold-ink)]">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <h3 className="md:col-span-4 font-display text-2xl sm:text-3xl text-foreground">{f.title}</h3>
-                  <p className="md:col-span-6 text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                </div>
-              );
-            })}
-          </StackingDeck>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {LANDING_CAPABILITIES.map((cap) => (
+              <InteractiveCard
+                key={cap.id}
+                onClick={() => setActiveCapability(cap)}
+                topLeft={
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#cf4500] text-white shadow-sm">
+                    {cap.badge}
+                  </span>
+                }
+                topRight={
+                  <span className="font-mono text-[11px] font-bold text-[#e8e5e1]/80 bg-[#141413]/85 px-2 py-0.5 rounded-md border border-[#323231]">
+                    {cap.num}
+                  </span>
+                }
+                primaryFigure={cap.metric}
+                secondaryMeta={cap.meta}
+                categoryBadge={cap.category}
+                title={cap.title}
+                subtitle={cap.subtitle}
+                subtitleIcon={cap.icon}
+                specs={cap.specs}
+                actionLabel="Inspect Layer"
+              />
+            ))}
+          </div>
+
+          <DetailModal
+            open={Boolean(activeCapability)}
+            onClose={() => setActiveCapability(null)}
+            badges={
+              activeCapability && (
+                <>
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#cf4500] text-white">
+                    {activeCapability.badge}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-[#222221] text-[#faf7f5] border border-[#323231]">
+                    Gate {activeCapability.num}
+                  </span>
+                </>
+              )
+            }
+            title={activeCapability?.title}
+            subtitle={activeCapability?.subtitle}
+            subtitleIcon={activeCapability?.icon}
+            primaryFigure={activeCapability?.metric}
+            primarySub={activeCapability?.meta}
+            fullPageTo="/dashboard"
+            fullPageLabel="Try Live Demo"
+            aiHighlight={
+              activeCapability
+                ? {
+                    title: `${activeCapability.title} Architecture`,
+                    subtitle: "Part of Revora AI's strict 3-gate recovery control plane",
+                    badge: activeCapability.category,
+                    cols: activeCapability.highlights,
+                  }
+                : null
+            }
+          >
+            {activeCapability && (
+              <p className="text-sm text-foreground leading-relaxed p-4 rounded-2xl bg-paper border border-border">
+                {activeCapability.desc}
+              </p>
+            )}
+          </DetailModal>
         </div>
       </section>
 

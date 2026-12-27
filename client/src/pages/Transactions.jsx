@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Search, ChevronLeft, ChevronRight, ArrowRight, BrainCircuit, ShieldCheck, Clock } from "lucide-react";
 import { api } from "@/services/api";
-import { Drawer, EmptyState, ErrorState, Skeleton, StatusChip } from "@/components/ui/Primitives";
+import { EmptyState, ErrorState, Skeleton, StatusChip } from "@/components/ui/Primitives";
+import { DetailModal } from "@/components/ui/DetailModal";
 import { GenerateButton } from "@/components/ui/GenerateButton";
 import { StackingCard } from "@/components/ui/StackingDeck";
 import { formatCurrency, formatDateTime, humanize } from "@/lib/utils";
@@ -237,98 +238,87 @@ export function Transactions() {
         </StackingCard>
       )}
 
-      {/* Detail Drawer */}
-      <Drawer
+      {/* Centered Spring Detail Modal (NoWay PropertyModal pattern) */}
+      <DetailModal
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
+        badges={
+          selected && (
+            <>
+              <StatusChip status={selected.status} />
+              {selected.latestDecision && (
+                <StatusChip status={selected.latestDecision.guardianVerdict} />
+              )}
+            </>
+          )
+        }
         title={selected?.customer?.name || "Transaction Detail"}
-        subtitle={selected?._id || selected?.id}
+        subtitle={selected ? `${selected._id || selected.id} · ${selected.failureReason ? humanize(selected.failureReason) : "Clean settlement"}` : ""}
+        primaryFigure={selected ? formatCurrency(selected.amount, { decimals: 2 }) : ""}
+        primarySub={selected ? formatDateTime(selected.createdAt) : ""}
+        ribbonStats={
+          selected
+            ? [
+                { label: "Status", value: humanize(selected.status) },
+                { label: "Failure", value: selected.failureReason ? humanize(selected.failureReason) : "None" },
+                { label: "Method", value: humanize(selected.paymentMethod || "UPI / Card") },
+              ]
+            : []
+        }
+        fullPageTo={selected?.latestDecision ? `/recoveries/${selected.latestDecision.recoveryId}` : undefined}
+        fullPageLabel="Open Recovery"
+        aiHighlight={
+          selected?.latestDecision
+            ? {
+                title: "AI Decision & Policy Guardian Gate",
+                subtitle: selected.latestDecision.reason,
+                badge: `${Math.round((selected.latestDecision.confidence || 0) * 100)}% Confidence`,
+                cols: [
+                  {
+                    label: "Recommended Action",
+                    value: humanize(selected.latestDecision.recommendedAction),
+                    highlight: true,
+                  },
+                  {
+                    label: "Guardian Verdict",
+                    value: selected.latestDecision.guardianVerdict.replace(/_/g, " "),
+                    verified: selected.latestDecision.guardianVerdict === "APPROVED",
+                  },
+                  {
+                    label: "Guardian Reason",
+                    value: selected.latestDecision.guardianReason,
+                  },
+                ],
+              }
+            : null
+        }
       >
         {selected && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4 p-4 rounded-[10px] bg-paper border border-border">
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">Amount</div>
-                <div className="font-mono text-lg font-semibold mt-1 tabular-nums">
-                  {formatCurrency(selected.amount, { decimals: 2 })}
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">Status</div>
-                <div className="mt-1.5">
-                  <StatusChip status={selected.status} />
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">Failure Reason</div>
-                <div className="text-xs font-medium mt-1">
-                  {selected.failureReason ? humanize(selected.failureReason) : "None"}
-                </div>
-              </div>
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">Created</div>
-                <div className="font-mono text-xs mt-1">{formatDateTime(selected.createdAt)}</div>
-              </div>
-            </div>
-
+          <div className="space-y-5">
             {selected.latestDecision ? (
-              <div className="space-y-4">
-                <div className="p-4 rounded-[10px] border border-border bg-card space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <BrainCircuit className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
-                      AI Decision
-                    </span>
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {Math.round((selected.latestDecision.confidence || 0) * 100)}% confidence
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs font-semibold text-[var(--gold-ink)]">
-                    {humanize(selected.latestDecision.recommendedAction)}
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {selected.latestDecision.reason}
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-[10px] border border-border bg-card space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
-                      Policy Guardian Verdict
-                    </span>
-                    <StatusChip status={selected.latestDecision.guardianVerdict} />
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {selected.latestDecision.guardianReason}
-                  </p>
-                </div>
-
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground">
+                  <Clock className="w-3.5 h-3.5 text-[#cf4500]" />
+                  Recovery Timeline
+                </h3>
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                    Recovery Timeline
-                  </h3>
-                  <div className="border-l border-border pl-4 space-y-3 ml-1.5">
-                    {(selected.recoveryAttempts?.[0]?.auditLogs || []).map((log) => (
-                      <div key={log.id} className="relative">
-                        <span className="w-2 h-2 rounded-full bg-[var(--gold)] absolute -left-[20.5px] top-1.5" />
-                        <div className="text-[10px] font-mono text-muted-foreground">
-                          {log.actor} · {formatDateTime(log.createdAt)}
-                        </div>
-                        <div className="text-xs text-foreground leading-relaxed">{log.message}</div>
+                  {(selected.recoveryAttempts?.[0]?.auditLogs || []).map((log) => (
+                    <div
+                      key={log.id}
+                      className="p-3.5 rounded-xl bg-paper border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono text-[10px] font-bold uppercase text-[#cf4500] mr-2">
+                          {log.actor}
+                        </span>
+                        <span className="text-xs text-foreground">{log.message}</span>
                       </div>
-                    ))}
-                  </div>
+                      <span className="font-mono text-[10px] text-muted-foreground whitespace-nowrap">
+                        {formatDateTime(log.createdAt)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-
-                <Link
-                  to={`/recoveries/${selected.latestDecision.recoveryId}`}
-                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full bg-foreground text-background text-xs font-medium hover:opacity-90 transition-opacity"
-                >
-                  Open full recovery workflow
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
               </div>
             ) : selected.status === "FAILED" ? (
               <GenerateButton
@@ -341,13 +331,13 @@ export function Transactions() {
                 className="w-full"
               />
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground p-4 rounded-xl bg-paper border border-border">
                 This transaction settled cleanly and required no recovery action.
               </p>
             )}
           </div>
         )}
-      </Drawer>
+      </DetailModal>
     </div>
   );
 }
