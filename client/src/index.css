@@ -254,68 +254,90 @@ body {
   border-radius: 9999px;
 }
 
-/* Core surface card — Mastercard MADE style with smooth hover lift & terracotta accent bar */
+/* Core surface card — NoWay architectural style (clean border lock + lift, no top rainbow stripe) */
 .card {
   position: relative;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
   transition:
-    transform var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1),
-    border-color var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1),
-    background-color var(--made-time-moderate-01, 150ms) cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 3px;
-  border-radius: 0 0 9999px 9999px;
-  background: linear-gradient(90deg, #cf4500 0%, #f37338 55%, #f38b00 100%);
-  transform: scaleX(0);
-  transform-origin: left center;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
-  box-shadow: var(--made-shadow-toggle, 0 5px 10px 0 rgba(20, 20, 19, 0.15), 0 2px 2px 0 rgba(20, 20, 19, 0.3));
-}
-
-.card:hover::before {
-  transform: scaleX(1);
-  opacity: 1;
+  transform: translateY(-4px);
+  border-color: var(--foreground);
+  box-shadow: 0 20px 38px -18px rgba(20, 20, 19, 0.30), 0 4px 10px -4px rgba(20, 20, 19, 0.12);
 }
 
 .card-paper {
   position: relative;
   background: var(--paper);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
   transition:
-    transform var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1),
-    border-color var(--made-time-moderate-02, 240ms) cubic-bezier(0.4, 0, 0.2, 1);
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-paper:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
+  transform: translateY(-3px);
+  border-color: var(--foreground);
   box-shadow: var(--made-shadow-default, 0 2px 10px 0 rgba(20, 20, 19, 0.20));
 }
 
 .dark .card:hover {
-  border-color: rgba(243, 115, 56, 0.45);
-  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(207, 69, 0, 0.22);
+  border-color: var(--gold-bright);
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(207, 69, 0, 0.25);
+}
+
+/* NoWay-inspired centered spring modal overlay */
+@keyframes nowayBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nowayModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.noway-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(20, 20, 19, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: nowayBackdropIn 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.noway-modal-panel {
+  animation: nowayModalIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle architectural grid background for card hero strips */
+.noway-hero-grid {
+  background-image:
+    radial-gradient(circle at 82% 20%, rgba(207, 69, 0, 0.30) 0%, transparent 52%),
+    radial-gradient(circle at 18% 82%, rgba(243, 139, 0, 0.16) 0%, transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -323,8 +345,9 @@ body {
   .card-paper:hover {
     transform: none !important;
   }
-  .card::before {
-    transition: none !important;
+  .noway-modal-backdrop,
+  .noway-modal-panel {
+    animation: none !important;
   }
 }
 
