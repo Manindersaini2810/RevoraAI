@@ -14,8 +14,8 @@ function getDefaultHolo() {
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "light";
-    return localStorage.getItem(KEY_THEME) || "light";
+    if (typeof window === "undefined") return "dark";
+    return localStorage.getItem(KEY_THEME) || "dark";
   });
 
   const [showHoloPass, setShowHoloPassState] = useState(getDefaultHolo);
