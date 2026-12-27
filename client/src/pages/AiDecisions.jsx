@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { BrainCircuit, ShieldCheck, Send, CheckCircle2, XCircle, ArrowRight } from "lucide-react";
+import { BrainCircuit, ShieldCheck, Send, Sparkles, AlertTriangle } from "lucide-react";
 import { api } from "@/services/api";
 import { EmptyState, ErrorState, Skeleton, StatusChip } from "@/components/ui/Primitives";
 import { GenerateButton } from "@/components/ui/GenerateButton";
-import { StackingDeck } from "@/components/ui/StackingDeck";
+import { InteractiveCard } from "@/components/ui/InteractiveCard";
+import { DetailModal } from "@/components/ui/DetailModal";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { formatCurrency, humanize } from "@/lib/utils";
@@ -15,6 +15,7 @@ export function AiDecisions() {
   const [error, setError] = useState(null);
   const [verdictFilter, setVerdictFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
+  const [selected, setSelected] = useState(null);
   const { canApprove } = useAuth();
   const { toast } = useToast();
 
@@ -23,6 +24,9 @@ export function AiDecisions() {
     try {
       const data = await api.getAiDecisions();
       setDecisions(data);
+      setSelected((prev) =>
+        prev ? data.find((item) => item._id === prev._id) || null : null
+      );
     } catch (e) {
       setError(e?.message || "Failed to load AI decisions.");
     } finally {
@@ -60,14 +64,14 @@ export function AiDecisions() {
     <div className="space-y-6 pb-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--gold-ink)]">
+          <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#cf4500] font-semibold">
             Governance Layer
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl tracking-tight text-foreground mt-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-foreground mt-1">
             AI Decisions
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Every recommendation passes through the Policy Guardian before the Executor can act.
+            Click any card to inspect the full 3-step AI Agent → Policy Guardian → Executor pipeline.
           </p>
         </div>
 
@@ -77,22 +81,22 @@ export function AiDecisions() {
               key={v}
               type="button"
               onClick={() => setVerdictFilter(v)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-medium border whitespace-nowrap cursor-pointer transition-colors ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border whitespace-nowrap cursor-pointer transition-colors ${
                 verdictFilter === v
-                  ? "bg-foreground text-background border-foreground"
-                  : "bg-card text-muted-foreground border-border hover:text-foreground"
+                  ? "bg-[#141413] text-white border-[#141413]"
+                  : "bg-card text-muted-foreground border-[var(--border-strong)] hover:text-foreground hover:border-foreground"
               }`}
             >
-              {v === "ALL" ? "All verdicts" : humanize(v)}
+              {v === "ALL" ? "All" : humanize(v)}
             </button>
           ))}
         </div>
       </div>
 
       {loading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-56" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-80" />
           ))}
         </div>
       ) : error ? (
@@ -100,151 +104,185 @@ export function AiDecisions() {
       ) : filtered.length === 0 ? (
         <EmptyState title="No decisions in this filter" description="Switch verdicts or trigger a demo scenario from the Dashboard." />
       ) : (
-        <StackingDeck baseTop={78} step={16} gap="1.5rem">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((d) => {
             const pct = Math.round((d.confidence ?? 0) * 100);
             const verdict = d.guardianVerdict;
-            const executorState =
-              verdict === "BLOCKED"
-                ? "Halted by Policy Guardian"
-                : verdict === "NEEDS_APPROVAL"
-                ? "Locked pending operator approval"
-                : d.verifiedWebhook
-                ? "Completed · Verified webhook received"
-                : d.executionStatus === "EXECUTED"
-                ? "Dispatched · Awaiting verified webhook"
-                : "Unlocked · Ready to execute";
-
             return (
-              <article key={d._id} className="card overflow-hidden">
-                {/* Top Meta Bar */}
-                <div className="bg-paper border-b border-border px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-xs font-semibold text-foreground">{d.transactionId}</span>
-                    <span className="text-xs text-muted-foreground">{d.customer?.name || "Customer"}</span>
-                    <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
-                      {formatCurrency(d.amount, { decimals: 2 })}
-                    </span>
-                    <StatusChip status={d.priority} label={`${humanize(d.priority)} priority`} />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <StatusChip status={verdict} />
-                    <Link
-                      to={`/recoveries/${d.recoveryId}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              <InteractiveCard
+                key={d._id}
+                onClick={() => setSelected(d)}
+                topLeft={
+                  <>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm ${
+                        verdict === "APPROVED"
+                          ? "bg-[#cf4500] text-white"
+                          : verdict === "BLOCKED"
+                          ? "bg-[#b00606] text-white"
+                          : "bg-[#f38b00] text-[#141413]"
+                      }`}
                     >
-                      Workflow <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </div>
-
-                {/* 3-Step Pipeline Stepper */}
-                <div className="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
-                  {/* Step 1: AI Agent */}
-                  <div className="rounded-[10px] border border-border bg-background/60 p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]">
-                        <BrainCircuit className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
-                        1. AI Agent
-                      </span>
-                      <span className="font-mono text-[11px] font-semibold tabular-nums">{pct}%</span>
-                    </div>
-                    <div>
-                      <div className="text-xs font-mono font-semibold text-[var(--gold-ink)]">
-                        {humanize(d.recommendedAction)}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{d.reason}</p>
-                    </div>
-                    {/* Confidence Meter */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] text-muted-foreground">
-                        <span>Confidence</span>
-                        <span className="font-mono">{pct}%</span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-paper overflow-hidden border border-border/60">
-                        <div
-                          className="h-full rounded-full bg-[var(--gold)] transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 2: Policy Guardian */}
-                  <div className="rounded-[10px] border border-border bg-background/60 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
-                        2. Policy Guardian
-                      </span>
-                      <StatusChip status={verdict} />
-                    </div>
-                    <p className="text-xs text-foreground leading-relaxed">{d.guardianReason}</p>
-                    {d.blockedRules?.length > 0 && (
-                      <ul className="space-y-1 pt-2 border-t border-border">
-                        {d.blockedRules.map((rule, idx) => (
-                          <li key={idx} className="text-[10px] font-mono text-[var(--status-danger)]">
-                            • {rule}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {verdict === "NEEDS_APPROVAL" && (
-                      <div className="flex items-center gap-2 pt-2">
-                        <GenerateButton
-                          idleText="Approve"
-                          loadingText="Approving..."
-                          loading={busyId === d.recoveryId}
-                          disabled={!canApprove || busyId === d.recoveryId}
-                          title={!canApprove ? "Viewer role cannot approve" : "Approve action"}
-                          variant="primary"
-                          size="sm"
-                          onClick={() => handleVerdict(d.recoveryId, "approve")}
-                        />
-                        <GenerateButton
-                          idleText="Reject"
-                          loadingText="Rejecting..."
-                          disabled={!canApprove || busyId === d.recoveryId}
-                          title={!canApprove ? "Viewer role cannot reject" : "Reject action"}
-                          variant="danger"
-                          size="sm"
-                          showStar={false}
-                          onClick={() => handleVerdict(d.recoveryId, "reject")}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Step 3: Executor */}
-                  <div className="rounded-[10px] border border-border bg-background/60 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em]">
-                        <Send className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
-                        3. Executor
-                      </span>
-                      <StatusChip
-                        status={
-                          d.verifiedWebhook
-                            ? "VERIFIED"
-                            : verdict === "BLOCKED"
-                            ? "BLOCKED"
-                            : verdict === "NEEDS_APPROVAL"
-                            ? "PENDING"
-                            : d.executionStatus
-                        }
-                      />
-                    </div>
-                    <p className="text-xs text-foreground leading-relaxed">{executorState}</p>
-                    <p className="text-[10px] text-muted-foreground pt-2 border-t border-border">
-                      The AI agent never calls payment APIs directly. Only Guardian-approved actions reach the Executor.
-                    </p>
-                  </div>
-                </div>
-              </article>
+                      {verdict.replace(/_/g, " ")}
+                    </span>
+                    <span className="px-2 py-1 rounded-full text-[10px] font-bold bg-[#141413]/90 text-[#faf7f5] border border-[#323231] inline-flex items-center gap-1">
+                      <Sparkles className="w-2.5 h-2.5 text-[#f38b00]" />
+                      {pct}% AI
+                    </span>
+                  </>
+                }
+                primaryFigure={formatCurrency(d.amount)}
+                secondaryMeta={d.transactionId}
+                categoryBadge={d.priority}
+                title={d.customer?.name || "Customer"}
+                subtitle={humanize(d.recommendedAction)}
+                subtitleIcon={BrainCircuit}
+                specs={[
+                  { icon: Sparkles, value: `${pct}%`, label: "Confidence" },
+                  { icon: ShieldCheck, value: verdict === "APPROVED" ? "Pass" : verdict === "BLOCKED" ? "Stop" : "Hold", label: "Guardian" },
+                  { icon: AlertTriangle, value: d.priority, label: "Priority" },
+                ]}
+                actionLabel="Inspect Decision"
+              />
             );
           })}
-        </StackingDeck>
+        </div>
       )}
+
+      {/* Centered Spring Detail Modal (NoWay PropertyModal pattern) */}
+      <DetailModal
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        badges={
+          selected && (
+            <>
+              <StatusChip status={selected.guardianVerdict} />
+              <StatusChip status={selected.priority} label={`${humanize(selected.priority)} priority`} />
+            </>
+          )
+        }
+        title={selected?.customer?.name || "AI Decision"}
+        subtitle={selected ? `${selected.transactionId} · ${humanize(selected.recommendedAction)}` : ""}
+        subtitleIcon={BrainCircuit}
+        primaryFigure={selected ? formatCurrency(selected.amount, { decimals: 2 }) : ""}
+        primarySub={selected ? `${Math.round((selected.confidence ?? 0) * 100)}% AI confidence` : ""}
+        ribbonStats={
+          selected
+            ? [
+                { label: "Recommended", value: humanize(selected.recommendedAction) },
+                { label: "Verdict", value: selected.guardianVerdict.replace(/_/g, " ") },
+                { label: "Priority", value: selected.priority },
+              ]
+            : []
+        }
+        fullPageTo={selected ? `/recoveries/${selected.recoveryId}` : undefined}
+        fullPageLabel="Open Workflow"
+        headerActions={
+          selected?.guardianVerdict === "NEEDS_APPROVAL" && (
+            <>
+              <GenerateButton
+                idleText="Approve"
+                loadingText="Approving..."
+                loading={busyId === selected.recoveryId}
+                disabled={!canApprove || busyId === selected.recoveryId}
+                variant="primary"
+                size="sm"
+                onClick={() => handleVerdict(selected.recoveryId, "approve")}
+              />
+              <GenerateButton
+                idleText="Reject"
+                loadingText="Rejecting..."
+                disabled={!canApprove || busyId === selected.recoveryId}
+                variant="danger"
+                size="sm"
+                showStar={false}
+                onClick={() => handleVerdict(selected.recoveryId, "reject")}
+              />
+            </>
+          )
+        }
+        aiHighlight={
+          selected
+            ? {
+                title: "AI Recovery Agent Valuation",
+                subtitle: selected.model || "Recommends only · never calls payment gateways directly",
+                badge: `${Math.round((selected.confidence ?? 0) * 100)}% Confidence`,
+                cols: [
+                  {
+                    label: "Expected Recovery",
+                    value: formatCurrency(selected.expectedRecovery ?? selected.amount),
+                    highlight: true,
+                  },
+                  {
+                    label: "Diagnosis",
+                    value: selected.diagnosis || "Payment decline evaluated",
+                  },
+                  {
+                    label: "Guardian Gate",
+                    value: selected.guardianVerdict.replace(/_/g, " "),
+                    verified: selected.guardianVerdict === "APPROVED",
+                  },
+                ],
+              }
+            : null
+        }
+      >
+        {selected && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Step 1 */}
+            <div className="p-4 rounded-2xl bg-paper border border-[var(--border-strong)] space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-foreground">
+                <BrainCircuit className="w-3.5 h-3.5 text-[#cf4500]" />
+                1. AI Agent
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">{selected.reason}</p>
+              <div className="h-1.5 rounded-full bg-background border border-border overflow-hidden">
+                <div
+                  className="h-full bg-[#cf4500] rounded-full"
+                  style={{ width: `${Math.round((selected.confidence ?? 0) * 100)}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Step 2 */}
+            <div className="p-4 rounded-2xl bg-paper border border-[var(--border-strong)] space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-foreground">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#cf4500]" />
+                2. Policy Guardian
+              </div>
+              <p className="text-xs text-foreground leading-relaxed">{selected.guardianReason}</p>
+              {selected.blockedRules?.length > 0 && (
+                <ul className="space-y-1 pt-2 border-t border-border">
+                  {selected.blockedRules.map((rule, idx) => (
+                    <li key={idx} className="text-[10px] font-mono text-[var(--status-danger)]">
+                      • {rule}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Step 3 */}
+            <div className="p-4 rounded-2xl bg-paper border border-[var(--border-strong)] space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-foreground">
+                <Send className="w-3.5 h-3.5 text-[#cf4500]" />
+                3. Executor
+              </div>
+              <p className="text-xs text-foreground leading-relaxed">
+                {selected.guardianVerdict === "BLOCKED"
+                  ? "Halted by Policy Guardian. No external call executed."
+                  : selected.guardianVerdict === "NEEDS_APPROVAL"
+                  ? "Locked pending operator Approve / Reject decision."
+                  : selected.verifiedWebhook
+                  ? "Completed — verified webhook confirmed capture."
+                  : selected.executionStatus === "EXECUTED"
+                  ? "Link dispatched — awaiting verified webhook."
+                  : "Unlocked — ready to execute."}
+              </p>
+            </div>
+          </div>
+        )}
+      </DetailModal>
     </div>
   );
 }
