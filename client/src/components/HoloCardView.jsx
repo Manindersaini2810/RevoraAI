@@ -1,21 +1,15 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HoloCardEngine } from "../lib/holo-card/engine";
 import { REVORA_HOLO_PRESET } from "../data/holo-card-presets";
-import type { HoloCardText } from "../lib/holo-card/compose";
 
-export interface HoloCardViewProps {
-  text?: HoloCardText;
-  className?: string;
-}
-
-const DEFAULT_TEXT: HoloCardText = {
+const DEFAULT_TEXT = {
   eyebrow: "Recovered this month",
   title: "Revora",
   subtitle: "Failed payments, turned around.",
   number: "87/100",
 };
 
-function StaticGoldCard({ text, className = "" }: { text: HoloCardText; className?: string }) {
+function StaticGoldCard({ text, className = "" }) {
   return (
     <div
       className={`static-holo-card relative aspect-[5/7] w-full max-w-[340px] rounded-[18px] p-6 flex flex-col justify-between text-[#F7F7F4] select-none overflow-hidden ${className}`}
@@ -61,10 +55,10 @@ function StaticGoldCard({ text, className = "" }: { text: HoloCardText; classNam
   );
 }
 
-export default function HoloCardView({ text = DEFAULT_TEXT, className = "" }: HoloCardViewProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<HoloCardEngine | null>(null);
+export default function HoloCardView({ text = DEFAULT_TEXT, className = "" }) {
+  const containerRef = useRef(null);
+  const canvasRef = useRef(null);
+  const engineRef = useRef(null);
   const [inView, setInView] = useState(false);
   const [fallback, setFallback] = useState(false);
 
@@ -130,7 +124,7 @@ export default function HoloCardView({ text = DEFAULT_TEXT, className = "" }: Ho
 
   useEffect(() => {
     if (!engineRef.current) return;
-    void engineRef.current.updateText({
+    engineRef.current.updateText({
       template: REVORA_HOLO_PRESET.template,
       art: REVORA_HOLO_PRESET.art,
       foil: REVORA_HOLO_PRESET.foil,
@@ -140,7 +134,7 @@ export default function HoloCardView({ text = DEFAULT_TEXT, className = "" }: Ho
     });
   }, [text.eyebrow, text.title, text.subtitle, text.number]);
 
-  const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleMove = (e) => {
     const el = containerRef.current;
     if (!el || !engineRef.current) return;
     const rect = el.getBoundingClientRect();
@@ -170,7 +164,6 @@ export default function HoloCardView({ text = DEFAULT_TEXT, className = "" }: Ho
       role="img"
       aria-label={`${text.title} holographic recovery pass — ${text.eyebrow}: ${text.number}`}
     >
-      {/* Ambient MADE terracotta glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-6 rounded-[32px] opacity-35 blur-3xl"

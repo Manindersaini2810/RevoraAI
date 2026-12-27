@@ -26,6 +26,7 @@ import { buildStepCardSvg } from "@/components/landing/stepCardSvg";
 
 const HoloCardView = lazy(() => import("@/components/HoloCardView"));
 const CircularGallery = lazy(() => import("@/components/landing/CircularGallery"));
+const SilkTrailsBackground = lazy(() => import("@/components/SilkTrailsBackground"));
 
 const LANDING_NAV = [
   { label: "Product", href: "#product" },
@@ -371,15 +372,12 @@ export function LandingPage() {
         </div>
       </div>
 
-      {/* 1. Pinned Mastercard-Inspired Dark Charcoal Hero */}
-      <section ref={heroRef} className="relative md:min-h-[118vh] bg-[#141413] text-white border-b border-white/10 overflow-x-clip">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 right-0 w-[680px] h-[680px] rounded-full opacity-20 blur-3xl"
-          style={{
-            background: "radial-gradient(circle, #cf4500 0%, #9a3a0a 45%, transparent 72%)",
-          }}
-        />
+      {/* 1. Pinned Mastercard-Inspired Dark Charcoal Hero with Silk Light Trails */}
+      <section ref={heroRef} className="relative isolate md:min-h-[118vh] bg-[#141413] text-white border-b border-white/10 overflow-hidden">
+        <Suspense fallback={null}>
+          <SilkTrailsBackground />
+        </Suspense>
+        <div aria-hidden="true" className="absolute inset-0 z-[1] bg-gradient-to-b from-[#141413]/35 via-transparent to-[#141413]/70 pointer-events-none" />
         <div className="md:sticky md:top-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-16 min-h-[calc(100vh-4rem)] flex flex-col justify-between relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
             <div className="lg:col-span-7 space-y-6 editorial-hero-stage" data-reveal>

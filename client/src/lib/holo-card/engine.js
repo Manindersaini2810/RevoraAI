@@ -1,37 +1,22 @@
-import { composeCardTexture, type HoloCardText } from "./compose";
+import { composeCardTexture } from "./compose";
 import { HoloCardRenderer } from "./renderer";
 
-export interface HoloCardEngineOptions {
-  canvas: HTMLCanvasElement;
-  template: "fullart";
-  art: "sigil";
-  foil: "guilloche";
-  glowColor: string;
-  glowIntensity: number;
-  text: HoloCardText;
-  reducedMotion?: boolean;
-}
-
 export class HoloCardEngine {
-  private renderer: HoloCardRenderer;
-  private rafId: number | null = null;
-  private disposed = false;
-  private paused = false;
-  private targetX = 0;
-  private targetY = 0;
-  private curX = 0;
-  private curY = 0;
-  private startTs = performance.now();
-  private glowIntensity: number;
-  private reducedMotion: boolean;
-
-  constructor(opts: HoloCardEngineOptions) {
+  constructor(opts) {
+    this.rafId = null;
+    this.disposed = false;
+    this.paused = false;
+    this.targetX = 0;
+    this.targetY = 0;
+    this.curX = 0;
+    this.curY = 0;
+    this.startTs = performance.now();
     this.glowIntensity = opts.glowIntensity;
     this.reducedMotion = Boolean(opts.reducedMotion);
     this.renderer = new HoloCardRenderer(opts.canvas, opts.glowColor);
     this.renderer.resize(opts.canvas.clientWidth || 340, opts.canvas.clientHeight || 476);
 
-    void composeCardTexture({
+    composeCardTexture({
       template: opts.template,
       art: opts.art,
       foil: opts.foil,
@@ -45,7 +30,7 @@ export class HoloCardEngine {
     });
   }
 
-  async updateText(opts: Omit<HoloCardEngineOptions, "canvas" | "reducedMotion">) {
+  async updateText(opts) {
     if (this.disposed) return;
     const texCanvas = await composeCardTexture({
       template: opts.template,
@@ -61,7 +46,7 @@ export class HoloCardEngine {
     }
   }
 
-  setPointer(normX: number, normY: number) {
+  setPointer(normX, normY) {
     this.targetX = Math.max(-1, Math.min(1, normX));
     this.targetY = Math.max(-1, Math.min(1, normY));
     if (this.reducedMotion) {
@@ -71,20 +56,20 @@ export class HoloCardEngine {
     }
   }
 
-  resize(width: number, height: number) {
+  resize(width, height) {
     if (this.disposed) return;
     this.renderer.resize(width, height);
   }
 
-  setPaused(paused: boolean) {
+  setPaused(paused) {
     this.paused = paused;
     if (!paused && !this.reducedMotion && this.rafId === null && !this.disposed) {
       this.startLoop();
     }
   }
 
-  private startLoop() {
-    const tick = (now: number) => {
+  startLoop() {
+    const tick = (now) => {
       if (this.disposed || this.paused) {
         this.rafId = null;
         return;

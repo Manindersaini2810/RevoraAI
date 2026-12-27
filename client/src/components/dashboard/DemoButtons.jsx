@@ -88,8 +88,8 @@ export function DemoButtons({ onDemoTriggered }) {
         />
       </div>
 
-      <div className="pt-3 border-t border-border">
-        <div className="text-[10px] font-medium text-muted-foreground uppercase tracking-[0.08em] mb-2.5 flex items-center gap-1.5">
+      <div className="pt-3 border-t border-white/15">
+        <div className="text-[10px] font-medium text-white/75 uppercase tracking-[0.08em] mb-2.5 flex items-center gap-1.5">
           <BugPlay className="w-3.5 h-3.5" aria-hidden="true" />
           Resilience checks (mock verification)
         </div>

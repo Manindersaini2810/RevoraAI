@@ -1,18 +1,7 @@
-/**
- * Draws the procedural sacred-geometric "sigil" emblem onto a 2D canvas context
- * in warm gold hairlines matching Revora's editorial aesthetic.
- */
-export function drawSigilArt(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  accentColor = "#cf4500"
-) {
+export function drawSigilArt(ctx, cx, cy, radius, accentColor = "#cf4500") {
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Ambient soft flame-orange / red radial bloom behind the sigil
   const bloom = ctx.createRadialGradient(0, 0, radius * 0.05, 0, 0, radius * 1.35);
   bloom.addColorStop(0, "rgba(207, 69, 0, 0.34)");
   bloom.addColorStop(0.55, "rgba(154, 58, 10, 0.14)");
@@ -22,7 +11,6 @@ export function drawSigilArt(
   ctx.arc(0, 0, radius * 1.35, 0, Math.PI * 2);
   ctx.fill();
 
-  // Concentric hairline guilloche rings
   const ringRadii = [1.0, 0.91, 0.72, 0.56, 0.34];
   ringRadii.forEach((mult, idx) => {
     ctx.beginPath();
@@ -33,7 +21,6 @@ export function drawSigilArt(
     ctx.stroke();
   });
 
-  // 24 radial ticks
   ctx.globalAlpha = 0.5;
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = 1;
@@ -46,7 +33,6 @@ export function drawSigilArt(
     ctx.stroke();
   }
 
-  // Two rotated interlocking squares (classic trust / guardian geometry)
   ctx.globalAlpha = 0.85;
   ctx.strokeStyle = "#F79E1B";
   ctx.lineWidth = 1.4;
@@ -58,7 +44,6 @@ export function drawSigilArt(
     ctx.restore();
   });
 
-  // Subtle guilloche rosette curves
   ctx.globalAlpha = 0.32;
   ctx.strokeStyle = accentColor;
   ctx.lineWidth = 1.0;
@@ -74,7 +59,6 @@ export function drawSigilArt(
   ctx.closePath();
   ctx.stroke();
 
-  // Center core diamond
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#cf4500";
   ctx.beginPath();

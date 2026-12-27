@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { DemoButtons } from "@/components/dashboard/DemoButtons";
+import { RecoveryFunnelBar } from "@/components/dashboard/RecoveryFunnelBar";
 import { LiveRecoveryFeed } from "@/components/recovery/LiveRecoveryFeed";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/Primitives";
 import { GenerateButton } from "@/components/ui/GenerateButton";
@@ -21,6 +22,7 @@ import { formatCurrency } from "@/lib/utils";
 
 const DashboardCharts = lazy(() => import("@/components/dashboard/DashboardCharts"));
 const HoloCardView = lazy(() => import("@/components/HoloCardView"));
+const SilkTrailsBackground = lazy(() => import("@/components/SilkTrailsBackground"));
 
 export function Dashboard() {
   const [stats, setStats] = useState(null);
@@ -113,20 +115,38 @@ export function Dashboard() {
       {/* Stacking Deck of Dashboard Cards */}
       <StackingDeck baseTop={76} step={12} gap="1.75rem">
         {/* Optional Recovery Pass Holo Card + Demo Controls */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch bg-background rounded-[12px]">
-        <div className={showHoloPass ? "lg:col-span-8 flex flex-col justify-between card p-5 sm:p-6 gap-5" : "lg:col-span-12 card p-5 sm:p-6"}>
-          <div className="space-y-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch bg-background rounded-[16px]">
+        <div className={showHoloPass ? "lg:col-span-8 relative isolate overflow-hidden flex flex-col justify-between rounded-[16px] border border-[#323231] bg-[#141413] text-white p-5 sm:p-6 gap-5 shadow-lg" : "lg:col-span-12 relative isolate overflow-hidden rounded-[16px] border border-[#323231] bg-[#141413] text-white p-5 sm:p-6 space-y-5 shadow-lg"}>
+          <Suspense fallback={null}>
+            <SilkTrailsBackground settings={{ calm: 0.18, count: 105, intensity: 2.05 }} />
+          </Suspense>
+          <div aria-hidden="true" className="absolute inset-0 z-[1] bg-[#141413]/18 pointer-events-none" />
+
+          <div className="relative z-10 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Live Pipeline Simulator</h2>
-              <span className="text-[10px] font-mono uppercase tracking-[0.08em] px-2 py-0.5 rounded-full bg-paper border border-border text-muted-foreground">
+              <h2 className="text-sm font-semibold text-white drop-shadow-sm">Live Pipeline Simulator</h2>
+              <span className="text-[10px] font-mono uppercase tracking-[0.08em] px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-[#ffe1d1]">
                 Demo Mode
               </span>
             </div>
-            <p className="text-xs text-muted-foreground max-w-2xl">
+            <p className="text-xs text-white/80 max-w-2xl drop-shadow-sm">
               Test all three Policy Guardian verdicts end-to-end: autonomous approval with verified webhook, blocked unsafe retry, and manual approval hold.
             </p>
           </div>
-          <DemoButtons onDemoTriggered={loadData} />
+          <div className="relative z-10">
+            <RecoveryFunnelBar
+              darkSurface
+              revenueAtRisk={stats.revenueAtRisk}
+              revenueRecovered={stats.revenueRecovered}
+              recoveryRate={stats.recoveryRate}
+              activeRecoveries={stats.activeRecoveries}
+              blockedAttempts={stats.blockedAttempts}
+              humanEscalations={stats.humanEscalations}
+            />
+          </div>
+          <div className="relative z-10 [&_button]:shadow-md">
+            <DemoButtons onDemoTriggered={loadData} />
+          </div>
         </div>
 
         {showHoloPass && (

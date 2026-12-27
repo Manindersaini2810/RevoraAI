@@ -1,7 +1,7 @@
 import { buildRoundedCardGeometry } from "./geometry";
 import { HOLO_VERTEX_SHADER, HOLO_FRAGMENT_SHADER } from "./shaders";
 
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
+function compileShader(gl, type, source) {
   const shader = gl.createShader(type);
   if (!shader) throw new Error("Unable to create shader");
   gl.shaderSource(shader, source);
@@ -14,7 +14,7 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   return shader;
 }
 
-function createProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string) {
+function createProgram(gl, vsSrc, fsSrc) {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
   const prog = gl.createProgram();
@@ -32,7 +32,7 @@ function createProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string)
   return prog;
 }
 
-function mat4Perspective(fovRad: number, aspect: number, near: number, far: number): Float32Array {
+function mat4Perspective(fovRad, aspect, near, far) {
   const f = 1 / Math.tan(fovRad / 2);
   const nf = 1 / (near - far);
   return new Float32Array([
@@ -43,7 +43,7 @@ function mat4Perspective(fovRad: number, aspect: number, near: number, far: numb
   ]);
 }
 
-function mat4Multiply(a: Float32Array, b: Float32Array): Float32Array {
+function mat4Multiply(a, b) {
   const out = new Float32Array(16);
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 4; j++) {
@@ -57,7 +57,7 @@ function mat4Multiply(a: Float32Array, b: Float32Array): Float32Array {
   return out;
 }
 
-function mat4RotationXY(rx: number, ry: number): Float32Array {
+function mat4RotationXY(rx, ry) {
   const cx = Math.cos(rx), sx = Math.sin(rx);
   const cy = Math.cos(ry), sy = Math.sin(ry);
   return new Float32Array([
@@ -68,7 +68,7 @@ function mat4RotationXY(rx: number, ry: number): Float32Array {
   ]);
 }
 
-function mat4TranslateZ(z: number): Float32Array {
+function mat4TranslateZ(z) {
   return new Float32Array([
     1, 0, 0, 0,
     0, 1, 0, 0,
@@ -77,28 +77,21 @@ function mat4TranslateZ(z: number): Float32Array {
   ]);
 }
 
-function hexToRgbVec(hex: string): [number, number, number] {
+function hexToRgbVec(hex) {
   const clean = hex.replace("#", "");
   const n = parseInt(clean, 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
 export class HoloCardRenderer {
-  private gl: WebGL2RenderingContext;
-  private program: WebGLProgram;
-  private vao: WebGLVertexArrayObject | null;
-  private buffers: WebGLBuffer[] = [];
-  private indexCount: number;
-  private faceTex: WebGLTexture | null = null;
-  private uniforms: Record<string, WebGLUniformLocation | null>;
-  private goldRgb: [number, number, number];
-
-  constructor(canvas: HTMLCanvasElement, glowColor = "#cf4500") {
+  constructor(canvas, glowColor = "#cf4500") {
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: false });
     if (!gl) {
       throw new Error("WebGL2 not supported");
     }
     this.gl = gl;
+    this.buffers = [];
+    this.faceTex = null;
     this.goldRgb = hexToRgbVec(glowColor);
     this.program = createProgram(gl, HOLO_VERTEX_SHADER, HOLO_FRAGMENT_SHADER);
 
@@ -108,7 +101,7 @@ export class HoloCardRenderer {
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
 
-    const bindAttr = (loc: number, data: Float32Array, size: number) => {
+    const bindAttr = (loc, data, size) => {
       const buf = gl.createBuffer();
       if (!buf) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -144,7 +137,7 @@ export class HoloCardRenderer {
     };
   }
 
-  setFaceCanvas(sourceCanvas: HTMLCanvasElement) {
+  setFaceCanvas(sourceCanvas) {
     const gl = this.gl;
     if (this.faceTex) gl.deleteTexture(this.faceTex);
     const tex = gl.createTexture();
@@ -158,7 +151,7 @@ export class HoloCardRenderer {
     this.faceTex = tex;
   }
 
-  resize(width: number, height: number) {
+  resize(width, height) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, Math.floor(width * dpr));
     const h = Math.max(1, Math.floor(height * dpr));
@@ -169,7 +162,7 @@ export class HoloCardRenderer {
     this.gl.viewport(0, 0, w, h);
   }
 
-  render(pointerX: number, pointerY: number, timeSec: number, glowIntensity = 1.0) {
+  render(pointerX, pointerY, timeSec, glowIntensity = 1.0) {
     const gl = this.gl;
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

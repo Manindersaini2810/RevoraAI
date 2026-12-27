@@ -1,26 +1,14 @@
-export interface CardGeometry {
-  positions: Float32Array;
-  normals: Float32Array;
-  uvs: Float32Array;
-  indices: Uint16Array;
-}
-
 /**
  * Generates a subtly beveled rounded-rectangle trading card slab (ratio 2.5 : 3.5).
- * Front face lies on +Z, back face on -Z, with smooth rim normals for crisp gold edge glints.
+ * Front face lies on +Z, back face on -Z, with smooth rim normals for crisp edge glints.
  */
-export function buildRoundedCardGeometry(
-  width = 2.0,
-  height = 2.8,
-  radius = 0.14,
-  cornerSegs = 8
-): CardGeometry {
+export function buildRoundedCardGeometry(width = 2.0, height = 2.8, radius = 0.14, cornerSegs = 8) {
   const hw = width * 0.5;
   const hh = height * 0.5;
   const r = Math.min(radius, hw * 0.45, hh * 0.45);
 
-  const ring: Array<[number, number]> = [];
-  const corners: Array<[number, number, number]> = [
+  const ring = [];
+  const corners = [
     [hw - r, hh - r, 0],
     [-hw + r, hh - r, Math.PI * 0.5],
     [-hw + r, -hh + r, Math.PI],
@@ -34,15 +22,14 @@ export function buildRoundedCardGeometry(
     }
   }
 
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
 
   const halfDepth = 0.024;
   const n = ring.length;
 
-  // Front face center (index 0)
   positions.push(0, 0, halfDepth);
   normals.push(0, 0, 1);
   uvs.push(0.5, 0.5);
@@ -58,7 +45,6 @@ export function buildRoundedCardGeometry(
     indices.push(0, 1 + i, 1 + next);
   }
 
-  // Back face center
   const backCenter = positions.length / 3;
   positions.push(0, 0, -halfDepth);
   normals.push(0, 0, -1);
@@ -76,7 +62,6 @@ export function buildRoundedCardGeometry(
     indices.push(backCenter, backStart + next, backStart + i);
   }
 
-  // Edge rim
   const rimStart = positions.length / 3;
   for (let i = 0; i < n; i++) {
     const [x, y] = ring[i];
