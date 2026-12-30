@@ -20,6 +20,7 @@ Instead of relying on traditional fixed payment retries, Revora AI analyses tran
 - [System Architecture](#-system-architecture)
 - [Payment Recovery Workflow](#-payment-recovery-workflow)
 - [AI Agent Architecture](#-ai-agent-architecture)
+- [Core Pipelines (Interview Revision)](#-core-pipelines-interview-revision)
 - [Database Design](#-database-design)
 - [Project Structure](#-project-structure)
 - [Installation and Setup](#-installation-and-setup)
@@ -308,6 +309,109 @@ flowchart TD
 ```
 
 *Note: The output above is illustrative. AI recommendations are validated by backend policies and are never directly executed without authorization.*
+
+---
+
+## 🧭 Core Pipelines (Interview Revision)
+
+Quick visual revision of the key runtime flows you will explain in SDE interviews.
+
+### 1. Controlled Recovery Pipeline (End-to-End)
+
+```mermaid
+flowchart LR
+    A["Payment Fails\n(Gateway Webhook)"] --> B["Webhook Verifier\n(HMAC + Idempotency)"]
+    B --> C["AI Recovery Agent\n(Recommends Only)"]
+    C --> D["Zod Schema\nValidator"]
+    D --> E["Policy Guardian\n(Deterministic Rules)"]
+    E -->|APPROVED| F["Recovery Executor\n(Creates Link / Retry)"]
+    E -->|BLOCKED| G["Stop + Audit Log\n(MANUAL_REVIEW)"]
+    E -->|NEEDS_APPROVAL| H["Human Review Queue"]
+    H -->|Approved| F
+    H -->|Rejected| G
+    F --> I["Customer Pays\n(External Link)"]
+    I --> J["Verified Webhook\n(payment.captured)"]
+    J --> K["Mark RECOVERED\n+ Audit Log"]
+```
+
+- **AI never executes money-moving actions directly.** It only recommends one allowlisted action with confidence and reasoning.
+- **Zod** blocks malformed JSON or hallucinated actions before rules even run.
+- **Policy Guardian** enforces deterministic limits (`maxRetries`, `recoveryBudget`, `requireManualApprovalAbove`, contact fatigue) → `APPROVED | BLOCKED | NEEDS_APPROVAL`.
+- **Verified webhook** is the single source of truth for marking revenue as `RECOVERED`.
+
+### 2. Human-in-the-Loop Approval Pipeline
+
+```mermaid
+sequenceDiagram
+    participant AI as AI Agent
+    participant PG as Policy Guardian
+    participant UI as Operator UI
+    participant EX as Executor
+    participant GW as Payment Gateway
+
+    AI->>PG: Recommend SEND_PAYMENT_LINK (₹4,999)
+    PG-->>UI: Verdict: NEEDS_APPROVAL (> threshold)
+    Note over UI: Hold placed, AuditLog written
+    UI->>PG: Operator clicks Approve (JWT + Role check)
+    PG->>PG: Verify attempt not stale / already processed
+    PG-->>EX: Transition PENDING_APPROVAL → READY_TO_EXECUTE
+    EX->>GW: Create payment link (server-side secret)
+    GW-->>EX: shortUrl (status: WAITING_FOR_CUSTOMER)
+    GW->>EX: Verified webhook (payment.captured)
+    EX->>EX: Mark Recovery SUCCESS & Txn RECOVERED
+```
+
+- **Atomic concurrency guard:** `findOneAndUpdate({ recoveryId, status: "PENDING_APPROVAL" }, ...)` prevents double-approval race conditions (second click returns `409 Conflict`).
+- Clicking **Approve** never marks a payment paid — it only unlocks the Executor.
+
+### 3. Recovery State Machine & Webhook Idempotency
+
+```mermaid
+stateDiagram-v2
+    [*] --> FAILED
+    FAILED --> POLICY_CHECKING: AI proposes action
+    POLICY_CHECKING --> POLICY_BLOCKED: Rule violated
+    POLICY_CHECKING --> PENDING_APPROVAL: Above threshold
+    POLICY_CHECKING --> READY_TO_EXECUTE: APPROVED
+    PENDING_APPROVAL --> READY_TO_EXECUTE: Operator approves
+    PENDING_APPROVAL --> POLICY_BLOCKED: Operator rejects
+    READY_TO_EXECUTE --> WAITING_FOR_CUSTOMER: Link/retry dispatched
+    WAITING_FOR_CUSTOMER --> SUCCESS: Verified webhook
+    WAITING_FOR_CUSTOMER --> FAILED: Link expired / retry failed
+    SUCCESS --> [*]
+    POLICY_BLOCKED --> [*]
+```
+
+- Store gateway `eventId` / `paymentId` with a **unique DB index**.
+- Duplicate webhooks hit the unique constraint and return `200 OK` safely with **no double-counting** or repeated side effects.
+- Conditional state updates ensure a delayed `failed` webhook cannot overwrite an already `SUCCESS` recovery.
+
+### 4. Frontend Request, Auth & Mock/Live Pipeline
+
+```mermaid
+flowchart LR
+    U["React Page\n(ProtectedRoute)"] --> S["api.js\n(Axios + JWT Interceptor)"]
+    S -->|VITE_USE_MOCK=true| M["Seeded Mock State\n(localStorage + delay)"]
+    S -->|VITE_USE_MOCK=false| B["Express API\n(protect + authorize)"]
+    B -->|401 Unauthorized| R["Clear JWT →\nRedirect /login"]
+    B -->|200 OK| DB["MongoDB\n(Mongoose Models)"]
+```
+
+- UI components stay 100% decoupled from data source via `client/src/services/api.js`.
+- Payment secrets and LLM API keys live **only on the server** — never in `VITE_*` browser variables.
+- Heavy visuals (`HoloCardView`, `SilkTrailsBackground`, `CircularGallery`, Recharts) are lazy-loaded, paused off-screen via `IntersectionObserver`, and fall back cleanly under `prefers-reduced-motion` or missing WebGL2.
+
+### Quick Production-Safety Cheat Sheet
+
+| Risk | Mitigation |
+|---|---|
+| AI hallucinates invalid action | Strict Zod schema allowlist → reject & log `AuditLog` |
+| Duplicate payment webhook | Unique `gatewayEventId` index + idempotent handler |
+| Two operators click Approve | Atomic `findOneAndUpdate` matching `PENDING_APPROVAL` → `409` |
+| Client spoofs payment success | Ignore redirect callback; trust HMAC-verified webhook only |
+| Float rounding bugs in money | Store INR in integer **paise** (`₹2,499` = `249900`) |
+| LLM outage / high latency | Timeout + fallback to deterministic rules or `MANUAL_REVIEW` |
+| CSV formula injection on export | Escape `=`, `+`, `-`, `@` prefixes in Audit Log export |
 
 ---
 
