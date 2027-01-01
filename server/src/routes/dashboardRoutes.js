@@ -1,7 +1,10 @@
 import { Router } from "express";
-import { getDashboardMetrics } from "../controllers/dashboardController.js";
+import { protect } from "../middleware/auth.js";
+import { getDashboardStats } from "../controllers/dashboardController.js";
 
 const router = Router();
-router.get("/metrics", getDashboardMetrics);
+
+router.get("/stats", protect, getDashboardStats);
+router.get("/metrics", protect, getDashboardStats); // backwards-compatible alias
 
 export default router;
